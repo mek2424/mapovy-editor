@@ -47,6 +47,13 @@ export function skupina(l) {
   return 'vlastni';
 }
 
+// Pevnina je obvykle pozadí stylu. Podklad Středozem má pozadím moře a pevninu jako plochu se skupinou „pozadi“.
+export const jePevnina = (l) => (l.metadata?.skupina
+  ? l.metadata.skupina === 'pozadi' && (l.type === 'fill' || l.type === 'background')
+  : l.type === 'background');
+// Barevná vlastnost plošné vrstvy (pozadí nebo výplň).
+export const barvaPlochy = (l) => (l.type === 'background' ? 'background-color' : 'fill-color');
+
 const NAZVY = {
   background: 'Pevnina',
   natural_earth: 'Stínovaný reliéf (Natural Earth)',

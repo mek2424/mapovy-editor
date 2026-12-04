@@ -81,8 +81,9 @@ export function zmenySchematu(styl, s) {
     const p = l.paint || {};
     const nastav = (vl, fn) => { if (p[vl] != null || vl === 'background-color') zmeny.push([l.id, vl, prebarviHodnotu(p[vl] ?? '#000000', fn)]); };
     switch (g) {
-      case 'pozadi': nastav('background-color', pevne(P)); break;
+      case 'pozadi': nastav(l.type === 'fill' ? 'fill-color' : 'background-color', pevne(P)); break;
       case 'voda':
+        if (l.type === 'background') { nastav('background-color', pevne(s.voda)); break; }
         if (l.id === 'pobrezi') { nastav('line-color', pevne(s.text)); break; }
         if (l.type === 'fill') nastav('fill-color', pevne(s.voda));
         else nastav('line-color', pevne(s.voda === '#ffffff' ? smichej(s.vodaText, '#ffffff', 0.55) : smichej(s.voda, s.vodaText, 0.25)));
@@ -135,7 +136,7 @@ export function zmenySchematu(styl, s) {
 
 // Vrstvy, které zůstanou při „čistém podkladu“.
 export const CISTY_PODKLAD = new Set([
-  'background', 'water', 'pobrezi', 'boundary_2', 'boundary_disputed', 'kraje_hranice', 'kraje_nazvy',
+  'background', 'pevnina', 'water', 'pobrezi', 'boundary_2', 'boundary_disputed', 'kraje_hranice', 'kraje_nazvy',
   'label_village', 'label_town', 'label_city', 'label_city_capital', 'label_country_1', 'label_country_2', 'label_country_3',
   'bod_village', 'bod_town', 'bod_city', 'bod_city_capital',
 ]);

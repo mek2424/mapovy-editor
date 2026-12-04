@@ -1,6 +1,6 @@
 import { ZAKLADY, sestavStyl, prazdnyRecept, doplnRecept, receptZeStylu, kopie, polygonyMasky, hraniceGeometrie, zakladNazvuPrvku, vsechnaPrejmenovani, geometrieOblasti } from './styl.js';
 import { PALETA_CT, SKALY, odstiny, ladici, hex, kontrast, smichej } from './barvy.js';
-import { SKUPINY, skupina, nazevVrstvy, BARVY_VRSTVY, KRYTI_VRSTVY, POPISY_VLASTNOSTI } from './vrstvy.js';
+import { SKUPINY, skupina, nazevVrstvy, BARVY_VRSTVY, KRYTI_VRSTVY, POPISY_VLASTNOSTI, jePevnina, barvaPlochy } from './vrstvy.js';
 import { DATA, pridejData, vlastniData, nastavVlastniData, prectiSoubor, hraniceDat } from './data.js';
 import { SCHEMATA, zmenySchematu, CISTY_PODKLAD } from './schemata.js';
 import * as ul from './ulozeni.js';
@@ -654,7 +654,10 @@ function vzorekBarvy(hodnota, onclick, titulek) {
   }, h('span', { style: jeVyraz ? '' : `background:${hodnota}` }));
 }
 
-const barvaPevniny = () => vrstvaStylu(posledniStyl?.layers.find((l) => l.type === 'background')?.id)?.paint?.['background-color'] || '#ffffff';
+const barvaPevniny = () => {
+  const l = posledniStyl?.layers.find(jePevnina);
+  return (l && vrstvaStylu(l.id)?.paint?.[barvaPlochy(l)]) || '#ffffff';
+};
 
 // ---------------------------------------------------------------- vlastní vrstvy
 
@@ -1100,7 +1103,9 @@ function barvyMapy(recept) {
     }
     return vychozi;
   };
-  const zeme = najdi('background-color', '#f8f4f0');
+  // Středozem: pevnina je vrstva „pevnina“ (pozadí je tam moře).
+  const pevnina = vrstvy.pevnina?.paint?.['fill-color'];
+  const zeme = typeof pevnina === 'string' ? pevnina : najdi('background-color', '#f8f4f0');
   const more = (typeof vrstvy.water?.paint?.['fill-color'] === 'string' && vrstvy.water.paint['fill-color']) || '#a0c8f0';
   const kraje = vrstvy.kraje_hranice?.paint?.['line-color'];
   return { zeme, more, kraje: typeof kraje === 'string' && !vrstvy.kraje_hranice?.skryta ? kraje : null };
@@ -1736,8 +1741,8 @@ async function nahrajSoubor(text, jmeno) {
 
 // ---- Vrstvy: vzhled mapy, rychlé barvy celých skupin, jednotlivé vrstvy
 const RYCHLE = [
-  { nazev: 'Pevnina', vyber: (l) => l.type === 'background', vl: 'background-color' },
-  { nazev: 'Moře a jezera', vyber: (l) => l['source-layer'] === 'water' && l.type === 'fill', vl: 'fill-color' },
+  { nazev: 'Pevnina', vyber: jePevnina, vl: barvaPlochy },
+  { nazev: 'Moře a jezera', vyber: (l) => (l['source-layer'] === 'water' && l.type === 'fill') || (l.metadata?.skupina === 'voda' && (l.type === 'fill' || l.type === 'background')), vl: barvaPlochy },
   { nazev: 'Řeky a potoky', vyber: (l) => l['source-layer'] === 'waterway' && l.type === 'line', vl: 'line-color' },
   { nazev: 'Hranice států', vyber: (l) => ['boundary_2', 'boundary_disputed'].includes(l.id), vl: 'line-color' },
   { nazev: 'Hranice krajů', vyber: (l) => l.id === 'kraje_hranice' || l.id === 'boundary_3', vl: 'line-color' },
@@ -1762,8 +1767,11 @@ function dlazdiceRychle(r) {
   const vrstvy = posledniStyl.layers.filter(r.vyber);
   if (!vrstvy.length) return null;
   const viditelne = vrstvy.filter(jeViditelna);
-  const hodnota = (viditelne[0] || vrstvy[0]).paint?.[r.vl];
-  const jednotna = vrstvy.every((l) => JSON.stringify(l.paint?.[r.vl]) === JSON.stringify(hodnota));
+  // vl může být i funkce vrstvy (pozadí × výplň).
+  const vlOf = (l) => (typeof r.vl === 'function' ? r.vl(l) : r.vl);
+  const prvni = viditelne[0] || vrstvy[0];
+  const hodnota = prvni.paint?.[vlOf(prvni)];
+  const jednotna = vrstvy.every((l) => JSON.stringify(l.paint?.[vlOf(l)]) === JSON.stringify(hodnota));
   const cary = r.vl === 'line-color' ? vrstvy.filter((l) => l.type === 'line' && l.id !== 'boundary_disputed') : [];
   const dashU = cary.length ? stav.recept.vrstvy[cary[0].id]?.paint : null;
   const dash = dashU && 'line-dasharray' in dashU ? dashU['line-dasharray'] : undefined;
@@ -1780,7 +1788,7 @@ function dlazdiceRychle(r) {
   return h('button', {
     class: `rychla${viditelne.length ? '' : ' skryta'}`, title: `Změnit barvu: ${r.nazev}`,
     onclick: (e) => otevriVybirac(e.currentTarget, typeof hodnota === 'string' ? hodnota : '#001464',
-      (b, klic) => zmena(() => vrstvy.forEach((l) => nastav(l.id, 'paint', r.vl, b)), { klic, prekreslit: false }),
+      (b, klic) => zmena(() => vrstvy.forEach((l) => nastav(l.id, 'paint', vlOf(l), b)), { klic, prekreslit: false }),
       { pozadi: r.vl === 'text-color' ? barvaPevniny() : null, navic }),
   },
   h('span', { class: `vzorek-velky${typeof hodnota === 'string' ? '' : ' vyraz'}`, style: typeof hodnota === 'string' ? `background:${hodnota}` : '' }),
@@ -1813,7 +1821,7 @@ function menuPridatVrstvu(kotva) {
 function menuVrstev(kotva) {
   otevriPopup(kotva, (zavri) => h('div', { class: 'menu', role: 'menu' },
     polozkaMenu('Zapnout všechny vrstvy', () => { zavri(); zmena(() => posledniStyl.layers.forEach((l) => { upravy(l.id).skryta = false; })); }),
-    polozkaMenu('Vypnout vše kromě pevniny', () => { zavri(); zmena(() => posledniStyl.layers.forEach((l) => { if (l.type !== 'background') upravy(l.id).skryta = true; })); }),
+    polozkaMenu('Vypnout vše kromě pevniny', () => { zavri(); zmena(() => posledniStyl.layers.forEach((l) => { if (l.type !== 'background' && !jePevnina(l)) upravy(l.id).skryta = true; })); }),
     polozkaMenu('Sbalit všechny skupiny', () => { zavri(); otevreneSkupiny.clear(); otevreneVrstvy.clear(); vykresliPanel(); })),
   { zarovnat: 'vpravo' });
 }

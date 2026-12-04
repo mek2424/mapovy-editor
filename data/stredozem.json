@@ -8,7 +8,8 @@
   "zoom": 3.6,
   "glyphs": "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
   "sources": {
-    "stredozem_voda": { "type": "geojson", "data": "data/stredozem/voda.geojson", "attribution": "Středozem: Arda DEM © Pete Lewis (CC BY 4.0), ME-GIS" },
+    "stredozem_pevnina": { "type": "geojson", "data": "data/stredozem/pevnina.geojson", "attribution": "Středozem: Arda DEM © Pete Lewis (CC BY 4.0), ME-GIS" },
+    "stredozem_voda": { "type": "geojson", "data": "data/stredozem/voda.geojson" },
     "stredozem_vysky": { "type": "geojson", "data": "data/stredozem/vysky.geojson" },
     "stredozem_reky": { "type": "geojson", "data": "data/stredozem/reky.geojson" },
     "stredozem_cesty": { "type": "geojson", "data": "data/stredozem/cesty.geojson" },
@@ -16,7 +17,16 @@
     "stredozem_nazvy": { "type": "geojson", "data": "data/stredozem/nazvy.geojson" }
   },
   "layers": [
-    { "id": "background", "type": "background", "paint": { "background-color": "#f2efe6" } },
+    {
+      "id": "background", "type": "background",
+      "metadata": { "skupina": "voda", "nazev": "Moře" },
+      "paint": { "background-color": "#a0c8f0" }
+    },
+    {
+      "id": "pevnina", "type": "fill", "source": "stredozem_pevnina",
+      "metadata": { "skupina": "pozadi", "nazev": "Pevnina" },
+      "paint": { "fill-color": "#f2efe6" }
+    },
     {
       "id": "vysky_300", "type": "fill", "source": "stredozem_vysky", "filter": ["==", ["get", "v"], 300],
       "metadata": { "skupina": "relief", "nazev": "Výšky nad 300 m" },
@@ -39,7 +49,7 @@
     },
     {
       "id": "water", "type": "fill", "source": "stredozem_voda",
-      "metadata": { "skupina": "voda", "nazev": "Moře a jezera" },
+      "metadata": { "skupina": "voda", "nazev": "Jezera" },
       "paint": { "fill-color": "#a0c8f0" }
     },
     {
