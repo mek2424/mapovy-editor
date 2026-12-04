@@ -9,7 +9,8 @@ export const ZAKLADY = {
   positron: { nazev: 'Positron', popis: 'Světle šedá, tlumená', soubor: 'data/positron.json' },
   bright: { nazev: 'Bright', popis: 'Výrazná barevná mapa', soubor: 'data/bright.json' },
   // Fantasy podklad přes Evropu (Hobitín = Oxford). Zdroje dat má styl v sobě jako GeoJSON v data/stredozem/.
-  stredozem: { nazev: 'Středozem', popis: 'Pán prstenů, názvy anglicky, poloha přes Evropu', soubor: 'data/stredozem.json' },
+  // smysleny: bez sporných území ČT (jinak by se do Středozemě dostal třeba Kaliningrad).
+  stredozem: { nazev: 'Středozem', popis: 'Pán prstenů, názvy anglicky, poloha přes Evropu', soubor: 'data/stredozem.json', smysleny: true },
 };
 
 // Vlastní zdroje, které se při stažení stylu vloží přímo do souboru.
@@ -340,7 +341,7 @@ export async function sestavStyl(receptVstup, moznosti = {}) {
     else vrstvy.splice(i + 1, 0, nova);
   }
 
-  vrstvy = pridejSpornaUzemi(vrstvy, recept);
+  if (!ZAKLADY[recept.zaklad]?.smysleny) vrstvy = pridejSpornaUzemi(vrstvy, recept);
 
   // Zdroje vlastních vrstev.
   const potreba = new Set(vrstvy.map((l) => l.source).filter((s) => s && MISTNI_ZDROJE[s]));
@@ -386,7 +387,8 @@ export async function sestavStyl(receptVstup, moznosti = {}) {
       nazev = ['get', 'nazev'];
     } else continue;
     l.layout['text-field'] = sPrejmenovanim(kopie(nazev), prejm);
-    if (PUNTIKOVE.has(l.id) && (sPuntikem.length || bezPuntiku.length)) {
+    // Puntík je obrázek ze spritu; podklad bez spritu (Středozem) má puntíky jako samostatné vrstvy.
+    if (styl.sprite && PUNTIKOVE.has(l.id) && (sPuntikem.length || bezPuntiku.length)) {
       l.layout['icon-image'] = obalIkonu(l.layout['icon-image'], nazev, sPuntikem, bezPuntiku);
     }
     if (skryte.length) pridat(l, ['!', ['in', nazev, ['literal', skryte]]]);

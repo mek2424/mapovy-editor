@@ -77,40 +77,97 @@
       }
     },
     {
-      "id": "bod_mista_hlavni", "type": "circle", "source": "stredozem_mista", "filter": ["<=", ["get", "rank"], 2],
-      "metadata": { "skupina": "body_sidel", "nazev": "Body měst a pevností" },
+      "id": "bod_village", "type": "circle", "source": "stredozem_mista", "filter": ["==", ["get", "druh"], "vesnice"], "minzoom": 6,
+      "metadata": { "skupina": "body_sidel", "nazev": "Body vesnic" },
       "paint": {
-        "circle-color": "#001464", "circle-stroke-color": "#ffffff", "circle-stroke-width": 1,
-        "circle-radius": ["interpolate", ["linear"], ["zoom"], 3, 2.5, 7, 4.5]
+        "circle-color": "#001464", "circle-stroke-color": "#ffffff", "circle-stroke-width": 0.8,
+        "circle-radius": ["interpolate", ["linear"], ["zoom"], 6, 1.6, 9, 3]
       }
     },
     {
-      "id": "bod_mista_ostatni", "type": "circle", "source": "stredozem_mista", "filter": [">", ["get", "rank"], 2], "minzoom": 5.5,
-      "metadata": { "skupina": "body_sidel", "nazev": "Body ostatních míst" },
+      "id": "bod_ostatni", "type": "circle", "source": "stredozem_mista", "filter": ["==", ["get", "druh"], "ostatni"], "minzoom": 6.5,
+      "metadata": { "skupina": "body_sidel", "nazev": "Body ostatních míst (ME-GIS, mimo Tolkiena)" },
       "paint": {
         "circle-color": "#001464", "circle-stroke-color": "#ffffff", "circle-stroke-width": 0.8,
-        "circle-radius": ["interpolate", ["linear"], ["zoom"], 5.5, 1.8, 9, 3.5]
+        "circle-radius": ["interpolate", ["linear"], ["zoom"], 6.5, 1.5, 9, 2.8]
+      }
+    },
+    {
+      "id": "bod_town", "type": "circle", "source": "stredozem_mista", "filter": ["==", ["get", "druh"], "mestecko"], "minzoom": 4.5,
+      "metadata": { "skupina": "body_sidel", "nazev": "Body městeček" },
+      "paint": {
+        "circle-color": "#001464", "circle-stroke-color": "#ffffff", "circle-stroke-width": 0.8,
+        "circle-radius": ["interpolate", ["linear"], ["zoom"], 4.5, 2, 9, 3.6]
+      }
+    },
+    {
+      "id": "bod_city", "type": "circle", "source": "stredozem_mista", "filter": ["match", ["get", "druh"], ["mesto", "pevnost"], true, false],
+      "metadata": { "skupina": "body_sidel", "nazev": "Body měst a pevností" },
+      "paint": {
+        "circle-color": "#001464", "circle-stroke-color": "#ffffff", "circle-stroke-width": 1,
+        "circle-radius": ["interpolate", ["linear"], ["zoom"], 3, ["match", ["get", "druh"], "mesto", 2.8, 2.2], 7, ["match", ["get", "druh"], "mesto", 5, 4]]
       }
     },
     {
       "id": "label_krajiny", "type": "symbol", "source": "stredozem_nazvy",
-      "filter": ["match", ["get", "druh"], ["Region", "GeographicArea", "Range", "Forest", "Hills", "Mountain", "Moors", "Plains", "Wetland", "Pass", "Vulcanism", "Island"], true, false],
-      "metadata": { "skupina": "popisky_mist", "nazev": "Krajiny, pohoří a lesy" },
+      "filter": ["match", ["get", "druh"], ["pohori", "hora", "kopce", "les", "mokrad", "planina", "prusmyk", "ostrov"], true, false],
+      "metadata": { "skupina": "popisky_mist", "nazev": "Pohoří, hory, lesy a krajina" },
       "layout": {
         "text-field": ["get", "nazev"],
         "text-font": ["Noto Sans Italic"],
-        "text-transform": "uppercase",
-        "text-letter-spacing": 0.15,
+        "text-transform": ["match", ["get", "druh"], "pohori", "uppercase", "none"],
+        "text-letter-spacing": ["match", ["get", "druh"], "pohori", 0.15, 0.05],
         "text-rotate": ["get", "uhel"],
         "text-max-width": 8,
-        "text-size": ["interpolate", ["linear"], ["zoom"], 3, ["match", ["get", "druh"], ["Region", "Range"], 11, 9], 7, ["match", ["get", "druh"], ["Region", "Range"], 16, 12]],
-        "symbol-sort-key": ["match", ["get", "druh"], ["Region", "Range"], 0, 1]
+        "text-size": ["interpolate", ["linear"], ["zoom"], 3, ["match", ["get", "druh"], "pohori", 10, 9], 7, ["match", ["get", "druh"], "pohori", 15, 13]],
+        "symbol-sort-key": ["match", ["get", "druh"], "pohori", 0, "les", 1, 2]
       },
       "paint": { "text-color": "#6b5b3e", "text-halo-color": "#f8f6f0", "text-halo-width": 1.2 }
     },
     {
+      "id": "label_state_kraje", "type": "symbol", "source": "stredozem_nazvy", "filter": ["==", ["get", "druh"], "kraj"], "minzoom": 4.5,
+      "metadata": { "skupina": "popisky_mist", "nazev": "Kraje" },
+      "layout": {
+        "text-field": ["get", "nazev"],
+        "text-font": ["Noto Sans Italic"],
+        "text-transform": "uppercase",
+        "text-letter-spacing": 0.12,
+        "text-max-width": 8,
+        "text-size": ["interpolate", ["linear"], ["zoom"], 4.5, 9, 8, 13]
+      },
+      "paint": { "text-color": "#857356", "text-halo-color": "#f8f6f0", "text-halo-width": 1.2 }
+    },
+    {
+      "id": "label_state", "type": "symbol", "source": "stredozem_nazvy", "filter": ["==", ["get", "druh"], "oblast"],
+      "metadata": { "skupina": "popisky_mist", "nazev": "Velké oblasti" },
+      "layout": {
+        "text-field": ["get", "nazev"],
+        "text-font": ["Noto Sans Italic"],
+        "text-transform": "uppercase",
+        "text-letter-spacing": 0.2,
+        "text-max-width": 8,
+        "text-size": ["interpolate", ["linear"], ["zoom"], 3, 10, 7, 16]
+      },
+      "paint": { "text-color": "#6b5b3e", "text-halo-color": "#f8f6f0", "text-halo-width": 1.2 }
+    },
+    {
+      "id": "label_country_1", "type": "symbol", "source": "stredozem_nazvy", "filter": ["==", ["get", "druh"], "zeme"], "maxzoom": 7,
+      "metadata": { "skupina": "popisky_mist", "nazev": "Země a říše" },
+      "layout": {
+        "text-field": ["get", "nazev"],
+        "text-allow-overlap": true,
+        "text-ignore-placement": true,
+        "text-font": ["Noto Sans Bold"],
+        "text-transform": "uppercase",
+        "text-letter-spacing": 0.25,
+        "text-max-width": 8,
+        "text-size": ["interpolate", ["linear"], ["zoom"], 3, 11, 7, 19]
+      },
+      "paint": { "text-color": "#4a3f2c", "text-halo-color": "#f8f6f0", "text-halo-width": 1.4 }
+    },
+    {
       "id": "water_name_point_label", "type": "symbol", "source": "stredozem_nazvy",
-      "filter": ["match", ["get", "druh"], ["Sea", "Lake"], true, false],
+      "filter": ["match", ["get", "druh"], ["more", "jezero"], true, false],
       "metadata": { "skupina": "popisky_vody", "nazev": "Názvy moří a jezer" },
       "layout": {
         "text-field": ["get", "nazev"],
@@ -135,25 +192,59 @@
       "paint": { "text-color": "#4a6fa0", "text-halo-color": "#ffffff", "text-halo-width": 1 }
     },
     {
-      "id": "label_ostatni_mista", "type": "symbol", "source": "stredozem_mista", "filter": [">", ["get", "rank"], 2], "minzoom": 5.5,
-      "metadata": { "skupina": "popisky_mist", "nazev": "Ostatní místa" },
+      "id": "label_misto", "type": "symbol", "source": "stredozem_mista", "filter": ["==", ["get", "druh"], "misto"], "minzoom": 5.5,
+      "metadata": { "skupina": "body_zajmu", "nazev": "Zajímavá místa (Argonath, Rauros, majáky…)" },
+      "layout": {
+        "text-field": ["get", "nazev"],
+        "text-font": ["Noto Sans Italic"],
+        "text-size": ["interpolate", ["linear"], ["zoom"], 5.5, 10, 9, 13],
+        "text-max-width": 8
+      },
+      "paint": { "text-color": "#4a3f2c", "text-halo-color": "#ffffff", "text-halo-width": 1.2 }
+    },
+    {
+      "id": "label_village_ostatni", "type": "symbol", "source": "stredozem_mista", "filter": ["==", ["get", "druh"], "ostatni"], "minzoom": 6.5,
+      "metadata": { "skupina": "popisky_mist", "nazev": "Ostatní místa (ME-GIS, mimo Tolkiena)" },
       "layout": {
         "text-field": ["get", "nazev"],
         "text-font": ["Noto Sans Regular"],
-        "text-size": ["interpolate", ["linear"], ["zoom"], 5.5, 10, 9, 13],
+        "text-size": ["interpolate", ["linear"], ["zoom"], 6.5, 9, 9, 12],
         "text-variable-anchor": ["left", "right", "top", "bottom"],
-        "text-radial-offset": 0.5,
-        "symbol-sort-key": ["get", "rank"]
+        "text-radial-offset": 0.5
       },
       "paint": { "text-color": "#001464", "text-halo-color": "#ffffff", "text-halo-width": 1.2 }
     },
     {
-      "id": "label_city", "type": "symbol", "source": "stredozem_mista", "filter": ["<=", ["get", "rank"], 2],
+      "id": "label_village", "type": "symbol", "source": "stredozem_mista", "filter": ["==", ["get", "druh"], "vesnice"], "minzoom": 6,
+      "metadata": { "skupina": "popisky_mist", "nazev": "Vesnice" },
+      "layout": {
+        "text-field": ["get", "nazev"],
+        "text-font": ["Noto Sans Regular"],
+        "text-size": ["interpolate", ["linear"], ["zoom"], 6, 10, 9, 13],
+        "text-variable-anchor": ["left", "right", "top", "bottom"],
+        "text-radial-offset": 0.5
+      },
+      "paint": { "text-color": "#001464", "text-halo-color": "#ffffff", "text-halo-width": 1.2 }
+    },
+    {
+      "id": "label_town", "type": "symbol", "source": "stredozem_mista", "filter": ["==", ["get", "druh"], "mestecko"], "minzoom": 4.5,
+      "metadata": { "skupina": "popisky_mist", "nazev": "Městečka" },
+      "layout": {
+        "text-field": ["get", "nazev"],
+        "text-font": ["Noto Sans Regular"],
+        "text-size": ["interpolate", ["linear"], ["zoom"], 4.5, 11, 9, 14],
+        "text-variable-anchor": ["left", "right", "top", "bottom"],
+        "text-radial-offset": 0.55
+      },
+      "paint": { "text-color": "#001464", "text-halo-color": "#ffffff", "text-halo-width": 1.3 }
+    },
+    {
+      "id": "label_city", "type": "symbol", "source": "stredozem_mista", "filter": ["match", ["get", "druh"], ["mesto", "pevnost"], true, false],
       "metadata": { "skupina": "popisky_mist", "nazev": "Města a pevnosti" },
       "layout": {
         "text-field": ["get", "nazev"],
         "text-font": ["Noto Sans Bold"],
-        "text-size": ["interpolate", ["linear"], ["zoom"], 3, 11, 7, 15],
+        "text-size": ["interpolate", ["linear"], ["zoom"], 3, ["match", ["get", "druh"], "mesto", 11, 10], 7, ["match", ["get", "druh"], "mesto", 15, 13]],
         "text-variable-anchor": ["left", "right", "top", "bottom"],
         "text-radial-offset": 0.6,
         "symbol-sort-key": ["get", "rank"]
