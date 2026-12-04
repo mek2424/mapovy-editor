@@ -1,0 +1,154 @@
+{
+  "version": 8,
+  "name": "Středozem",
+  "metadata": {
+    "zdroj": "Pevnina a výšky: Arda 32k DEM (Pete Lewis, CC BY 4.0). Řeky, cesty a názvy: ME-GIS přes peymvn/middle-earth-interactive-map (MIT). Přes Evropu: Hobitín = Oxford, 1 km zdroje = 1 míle."
+  },
+  "center": [4, 48],
+  "zoom": 3.6,
+  "glyphs": "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
+  "sources": {
+    "stredozem_voda": { "type": "geojson", "data": "data/stredozem/voda.geojson", "attribution": "Středozem: Arda DEM © Pete Lewis (CC BY 4.0), ME-GIS" },
+    "stredozem_vysky": { "type": "geojson", "data": "data/stredozem/vysky.geojson" },
+    "stredozem_reky": { "type": "geojson", "data": "data/stredozem/reky.geojson" },
+    "stredozem_cesty": { "type": "geojson", "data": "data/stredozem/cesty.geojson" },
+    "stredozem_mista": { "type": "geojson", "data": "data/stredozem/mista.geojson" },
+    "stredozem_nazvy": { "type": "geojson", "data": "data/stredozem/nazvy.geojson" }
+  },
+  "layers": [
+    { "id": "background", "type": "background", "paint": { "background-color": "#f2efe6" } },
+    {
+      "id": "vysky_300", "type": "fill", "source": "stredozem_vysky", "filter": ["==", ["get", "v"], 300],
+      "metadata": { "skupina": "relief", "nazev": "Výšky nad 300 m" },
+      "paint": { "fill-color": "#5b4a2a", "fill-opacity": 0.06, "fill-antialias": false }
+    },
+    {
+      "id": "vysky_800", "type": "fill", "source": "stredozem_vysky", "filter": ["==", ["get", "v"], 800],
+      "metadata": { "skupina": "relief", "nazev": "Výšky nad 800 m" },
+      "paint": { "fill-color": "#5b4a2a", "fill-opacity": 0.08, "fill-antialias": false }
+    },
+    {
+      "id": "vysky_1500", "type": "fill", "source": "stredozem_vysky", "filter": ["==", ["get", "v"], 1500],
+      "metadata": { "skupina": "relief", "nazev": "Výšky nad 1 500 m" },
+      "paint": { "fill-color": "#5b4a2a", "fill-opacity": 0.1, "fill-antialias": false }
+    },
+    {
+      "id": "vysky_2500", "type": "fill", "source": "stredozem_vysky", "filter": ["==", ["get", "v"], 2500],
+      "metadata": { "skupina": "relief", "nazev": "Výšky nad 2 500 m" },
+      "paint": { "fill-color": "#ffffff", "fill-opacity": 0.55, "fill-antialias": false }
+    },
+    {
+      "id": "water", "type": "fill", "source": "stredozem_voda",
+      "metadata": { "skupina": "voda", "nazev": "Moře a jezera" },
+      "paint": { "fill-color": "#a0c8f0" }
+    },
+    {
+      "id": "waterway_river", "type": "line", "source": "stredozem_reky",
+      "metadata": { "skupina": "voda", "nazev": "Řeky" },
+      "layout": { "line-cap": "round", "line-join": "round" },
+      "paint": {
+        "line-color": "#a0c8f0",
+        "line-width": ["interpolate", ["linear"], ["zoom"],
+          3, ["max", 0.3, ["*", 0.006, ["get", "sirka"]]],
+          6, ["max", 0.6, ["*", 0.018, ["get", "sirka"]]],
+          9, ["max", 1, ["*", 0.05, ["get", "sirka"]]]]
+      }
+    },
+    {
+      "id": "cesty", "type": "line", "source": "stredozem_cesty", "minzoom": 4,
+      "metadata": { "skupina": "silnice", "nazev": "Cesty" },
+      "layout": { "line-cap": "round", "line-join": "round" },
+      "paint": {
+        "line-color": "#c9b48e",
+        "line-dasharray": [3, 2],
+        "line-width": ["interpolate", ["linear"], ["zoom"],
+          4, ["match", ["get", "trida"], 1, 0.9, 2, 0.6, 0.4],
+          8, ["match", ["get", "trida"], 1, 2, 2, 1.4, 1]]
+      }
+    },
+    {
+      "id": "bod_mista_hlavni", "type": "circle", "source": "stredozem_mista", "filter": ["<=", ["get", "rank"], 2],
+      "metadata": { "skupina": "body_sidel", "nazev": "Body měst a pevností" },
+      "paint": {
+        "circle-color": "#001464", "circle-stroke-color": "#ffffff", "circle-stroke-width": 1,
+        "circle-radius": ["interpolate", ["linear"], ["zoom"], 3, 2.5, 7, 4.5]
+      }
+    },
+    {
+      "id": "bod_mista_ostatni", "type": "circle", "source": "stredozem_mista", "filter": [">", ["get", "rank"], 2], "minzoom": 5.5,
+      "metadata": { "skupina": "body_sidel", "nazev": "Body ostatních míst" },
+      "paint": {
+        "circle-color": "#001464", "circle-stroke-color": "#ffffff", "circle-stroke-width": 0.8,
+        "circle-radius": ["interpolate", ["linear"], ["zoom"], 5.5, 1.8, 9, 3.5]
+      }
+    },
+    {
+      "id": "label_krajiny", "type": "symbol", "source": "stredozem_nazvy",
+      "filter": ["match", ["get", "druh"], ["Region", "GeographicArea", "Range", "Forest", "Hills", "Mountain", "Moors", "Plains", "Wetland", "Pass", "Vulcanism", "Island"], true, false],
+      "metadata": { "skupina": "popisky_mist", "nazev": "Krajiny, pohoří a lesy" },
+      "layout": {
+        "text-field": ["get", "nazev"],
+        "text-font": ["Noto Sans Italic"],
+        "text-transform": "uppercase",
+        "text-letter-spacing": 0.15,
+        "text-rotate": ["get", "uhel"],
+        "text-max-width": 8,
+        "text-size": ["interpolate", ["linear"], ["zoom"], 3, ["match", ["get", "druh"], ["Region", "Range"], 11, 9], 7, ["match", ["get", "druh"], ["Region", "Range"], 16, 12]],
+        "symbol-sort-key": ["match", ["get", "druh"], ["Region", "Range"], 0, 1]
+      },
+      "paint": { "text-color": "#6b5b3e", "text-halo-color": "#f8f6f0", "text-halo-width": 1.2 }
+    },
+    {
+      "id": "water_name_point_label", "type": "symbol", "source": "stredozem_nazvy",
+      "filter": ["match", ["get", "druh"], ["Sea", "Lake"], true, false],
+      "metadata": { "skupina": "popisky_vody", "nazev": "Názvy moří a jezer" },
+      "layout": {
+        "text-field": ["get", "nazev"],
+        "text-font": ["Noto Sans Italic"],
+        "text-letter-spacing": 0.1,
+        "text-max-width": 8,
+        "text-size": ["interpolate", ["linear"], ["zoom"], 3, 11, 7, 15]
+      },
+      "paint": { "text-color": "#4a6fa0", "text-halo-color": "#d6e6f8", "text-halo-width": 1 }
+    },
+    {
+      "id": "waterway_line_label", "type": "symbol", "source": "stredozem_reky", "minzoom": 4.5,
+      "filter": ["has", "nazev"],
+      "metadata": { "skupina": "popisky_vody", "nazev": "Názvy řek" },
+      "layout": {
+        "text-field": ["get", "nazev"],
+        "text-font": ["Noto Sans Italic"],
+        "symbol-placement": "line",
+        "text-letter-spacing": 0.1,
+        "text-size": ["interpolate", ["linear"], ["zoom"], 4.5, 10, 8, 13]
+      },
+      "paint": { "text-color": "#4a6fa0", "text-halo-color": "#ffffff", "text-halo-width": 1 }
+    },
+    {
+      "id": "label_ostatni_mista", "type": "symbol", "source": "stredozem_mista", "filter": [">", ["get", "rank"], 2], "minzoom": 5.5,
+      "metadata": { "skupina": "popisky_mist", "nazev": "Ostatní místa" },
+      "layout": {
+        "text-field": ["get", "nazev"],
+        "text-font": ["Noto Sans Regular"],
+        "text-size": ["interpolate", ["linear"], ["zoom"], 5.5, 10, 9, 13],
+        "text-variable-anchor": ["left", "right", "top", "bottom"],
+        "text-radial-offset": 0.5,
+        "symbol-sort-key": ["get", "rank"]
+      },
+      "paint": { "text-color": "#001464", "text-halo-color": "#ffffff", "text-halo-width": 1.2 }
+    },
+    {
+      "id": "label_city", "type": "symbol", "source": "stredozem_mista", "filter": ["<=", ["get", "rank"], 2],
+      "metadata": { "skupina": "popisky_mist", "nazev": "Města a pevnosti" },
+      "layout": {
+        "text-field": ["get", "nazev"],
+        "text-font": ["Noto Sans Bold"],
+        "text-size": ["interpolate", ["linear"], ["zoom"], 3, 11, 7, 15],
+        "text-variable-anchor": ["left", "right", "top", "bottom"],
+        "text-radial-offset": 0.6,
+        "symbol-sort-key": ["get", "rank"]
+      },
+      "paint": { "text-color": "#001464", "text-halo-color": "#ffffff", "text-halo-width": 1.4 }
+    }
+  ]
+}

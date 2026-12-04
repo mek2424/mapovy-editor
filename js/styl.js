@@ -8,6 +8,8 @@ export const ZAKLADY = {
   liberty: { nazev: 'Liberty', popis: 'Barevná mapa, výchozí pro všechny šablony', soubor: 'data/liberty.json' },
   positron: { nazev: 'Positron', popis: 'Světle šedá, tlumená', soubor: 'data/positron.json' },
   bright: { nazev: 'Bright', popis: 'Výrazná barevná mapa', soubor: 'data/bright.json' },
+  // Fantasy podklad přes Evropu (Hobitín = Oxford). Zdroje dat má styl v sobě jako GeoJSON v data/stredozem/.
+  stredozem: { nazev: 'Středozem', popis: 'Pán prstenů, názvy anglicky, poloha přes Evropu', soubor: 'data/stredozem.json' },
 };
 
 // Vlastní zdroje, které se při stažení stylu vloží přímo do souboru.
@@ -348,6 +350,13 @@ export async function sestavStyl(receptVstup, moznosti = {}) {
       type: 'geojson',
       data: moznosti.export ? await nactiJson(soubor) : new URL(soubor, location.href).href,
     };
+  }
+
+  // GeoJSON zdroje samotného podkladu (Středozem) mají relativní cestu: ve staženém stylu
+  // jsou vložené přímo, v náhledu se načítají z editoru.
+  for (const zdroj of Object.values(styl.sources)) {
+    if (zdroj.type !== 'geojson' || typeof zdroj.data !== 'string' || /^https?:/.test(zdroj.data)) continue;
+    zdroj.data = moznosti.export ? await nactiJson(zdroj.data) : new URL(zdroj.data, location.href).href;
   }
 
   // Skryté, posunuté a „jen vybrané“ jednotlivé názvy (nastavují se klikem v náhledu).

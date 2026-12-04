@@ -1420,6 +1420,7 @@ const PODKLADY = {
   liberty: { popis: 'Barevná mapa, výchozí', zeme: '#f8f4f0', more: '#a0c8f0', les: '#d6e8c8', silnice: '#f1b65c' },
   positron: { popis: 'Světle šedá, tlumená', zeme: '#f2f3f0', more: '#c2c8ca', les: '#e6eae2', silnice: '#ffffff' },
   bright: { popis: 'Výrazná, hodně detailů', zeme: '#f5f0e5', more: '#8cc0e8', les: '#b9dca0', silnice: '#f08a3c' },
+  stredozem: { popis: 'Pán prstenů, názvy anglicky', zeme: '#f2efe6', more: '#a0c8f0', les: '#d9cfb8', silnice: '#c9b48e' },
 };
 
 function svgMapky(b, { sirka = 240, vyska = 110, vyskaPx = null, silnice = null, les = null, kraje = null } = {}) {
@@ -2402,7 +2403,7 @@ function otevriMenuUctu(kotva) {
           ul.zapomenHeslo();
           zobrazUvod();
         }, { nebezpecne: true })),
-      h('div', { class: 'poznamka o-editoru' }, 'Podklad: OpenFreeMap, data © OpenStreetMap (licence ODbL) – atribuce musí v mapě zůstat. Hranice krajů: Natural Earth (volné dílo).'),
+      h('div', { class: 'poznamka o-editoru' }, 'Podklad: OpenFreeMap, data © OpenStreetMap (licence ODbL) – atribuce musí v mapě zůstat. Hranice krajů: Natural Earth (volné dílo). Středozem: výšky Arda DEM © Pete Lewis (CC BY 4.0), řeky, cesty a názvy ME-GIS přes peymvn/middle-earth-interactive-map (MIT).'),
     ];
   }, { zarovnat: 'vpravo' });
   setTimeout(() => $('#menu-jmeno')?.focus(), 30);

@@ -115,7 +115,8 @@ export function zmenySchematu(styl, s) {
         nastav('circle-stroke-color', pevne(s.obrys));
         break;
       case 'relief':
-        if (s.tmava) zmeny.push([l.id, 'raster-opacity', 0.15]);
+        // Jen rastrový reliéf; výškové plochy Středozemě jsou výplně a raster-opacity nemají.
+        if (s.tmava && l.type === 'raster') zmeny.push([l.id, 'raster-opacity', 0.15]);
         break;
       default: break;
     }

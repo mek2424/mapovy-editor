@@ -21,6 +21,8 @@ export const SKUPINY = [
 export function skupina(l) {
   const sl = l['source-layer'];
   const id = l.id;
+  // Podklady z GeoJSON (Středozem) nemají source-layer, skupinu si nesou v metadatech.
+  if (l.metadata?.skupina) return l.metadata.skupina;
   if (l.type === 'background') return 'pozadi';
   if (l.type === 'raster' || l.type === 'hillshade') return 'relief';
   if (l.source === 'kraje_hranice') return 'hranice';
@@ -105,6 +107,7 @@ const NAZVY = {
 };
 
 export function nazevVrstvy(l) {
+  if (l.metadata?.nazev) return l.metadata.nazev;
   if (NAZVY[l.id]) return NAZVY[l.id];
   return l.id.replace(/[_-]+/g, ' ');
 }
