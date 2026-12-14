@@ -376,7 +376,8 @@ export async function sestavStyl(receptVstup, moznosti = {}) {
     // Barevné body sídel: bez bodu u názvů s vypnutým puntíkem, při „jen vybraných“ jen u vybraných.
     if (l.type === 'circle' && l.id.startsWith('bod_') && l['source-layer'] === 'place') {
       if (bezPuntiku.length) pridat(l, ['!', ['in', NAZEV_SIDLA, ['literal', bezPuntiku]]]);
-      if (jenVybrane && !moznosti.zvyraznitVyber) pridat(l, ['in', NAZEV_SIDLA, ['literal', vybrane]]);
+      // I během výběru v náhledu: na bod se kliknout nedá, takže nevybrané body nemají co ukazovat.
+      if (jenVybrane) pridat(l, ['in', NAZEV_SIDLA, ['literal', vybrane]]);
       continue;
     }
     if (l.type !== 'symbol' || !l.layout?.['text-field']) continue;
