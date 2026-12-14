@@ -1855,6 +1855,9 @@ function panelVrstvy() {
       return h('div', { class: `skupina${otevrena ? ' otevrena' : ''}` },
         h('header', { onclick: () => { otevrena ? otevreneSkupiny.delete(k) : otevreneSkupiny.add(k); vykresliPanel(); } },
           zaskrt, h('span', { class: 'nazev-skupiny' }, nazev), h('span', { class: 'pocet' }, `${vid}/${vrstvy.length}`), h('span', { class: 'sipka' }, ikona('chevron-right'))),
+        k === 'voda' ? h('label', { class: 'prepinac podvolba' },
+          h('input', { type: 'checkbox', checked: stav.recept.mapa.jezera !== false, onchange: (e) => zmena((s) => { s.recept.mapa.jezera = e.target.checked; }) }),
+          'Jezera, rybníky a nádrže', h('span', { class: 'slabe' }, ' – vypnuto = jen moře a oceány')) : null,
         otevrena ? h('div', { class: 'vrstvy-skupiny' }, vrstvy.map((l) => radekVrstvy(l, pridanaIds.has(l.id)))) : null);
     }),
   ];

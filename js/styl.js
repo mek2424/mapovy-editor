@@ -239,7 +239,7 @@ export async function nactiZaklad(id) {
 }
 
 export function prazdnyRecept(zaklad = 'liberty') {
-  return { verze: 1, zaklad, vrstvy: {}, pridane: [], popisky: { skryteNazvy: [], posuny: {}, jenVybrane: false, vybraneNazvy: [], prejmenovane: {}, puntiky: {} }, mapa: { glob: false }, maska: prazdnaMaska() };
+  return { verze: 1, zaklad, vrstvy: {}, pridane: [], popisky: { skryteNazvy: [], posuny: {}, jenVybrane: false, vybraneNazvy: [], prejmenovane: {}, puntiky: {} }, mapa: { glob: false, jezera: true }, maska: prazdnaMaska() };
 }
 
 // rezim: 'oriznout' = mimo oblast nic (plný překryv, popisky mimo skryté), 'zvyraznit' = průhledný překryv.
@@ -351,6 +351,29 @@ export async function sestavStyl(receptVstup, moznosti = {}) {
       type: 'geojson',
       data: moznosti.export ? await nactiJson(soubor) : new URL(soubor, location.href).href,
     };
+  }
+
+  // Jen moře a oceány: jezera, rybníky a nádrže pryč. V datech OpenMapTiles má moře třídu „ocean“
+  // (patří sem i Kaspické moře, které je v datech vedené jako moře); Mrtvé moře je v datech jezero,
+  // proto se doplní samostatnou vrstvou.
+  if (recept.mapa.jezera === false && styl.sources.openmaptiles) {
+    const pridatF = (l, c) => { l.filter = l.filter ? ['all', l.filter, c] : c; };
+    let vzorVody = null;
+    for (const l of vrstvy) {
+      if (l.source !== 'openmaptiles') continue;
+      if (l['source-layer'] === 'water' && (l.type === 'fill' || l.type === 'line')) {
+        pridatF(l, ['==', ['get', 'class'], 'ocean']);
+        if (!vzorVody && l.type === 'fill' && l.layout?.visibility !== 'none') vzorVody = l;
+      }
+      if (l['source-layer'] === 'water_name' && l.type === 'symbol') pridatF(l, ['!=', ['get', 'class'], 'lake']);
+    }
+    if (vzorVody) {
+      styl.sources.vnitrozemska_more = { type: 'geojson', data: 'data/vnitrozemska_more.geojson' };
+      vrstvy.splice(vrstvy.indexOf(vzorVody) + 1, 0, {
+        id: 'vnitrozemska_more', type: 'fill', source: 'vnitrozemska_more',
+        paint: kopie(vzorVody.paint) || {},
+      });
+    }
   }
 
   // GeoJSON zdroje samotného podkladu (Středozem) mají relativní cestu: ve staženém stylu

@@ -809,3 +809,5 @@ button.upravy-volba:hover:not(:disabled) { border-color: var(--modra); }
 .upravy-vnoreny { margin: 0 0 4px 30px; width: calc(100% - 30px); }
 .polozka-menu .texty .ikona { margin-right: 6px; color: var(--modra); }
 .tl-ikona-mala .ikona { font-size: 15px; }
+
+.skupina .podvolba { margin: 0; padding: 6px 10px 8px 36px; font-size: 13px; }
