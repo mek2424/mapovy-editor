@@ -244,7 +244,7 @@ export function prazdnyRecept(zaklad = 'liberty') {
 
 // rezim: 'oriznout' = mimo oblast nic (plný překryv, popisky mimo skryté), 'zvyraznit' = průhledný překryv.
 export function prazdnaMaska() {
-  return { oblasti: [], rezim: 'oriznout', barva: '#ffffff', kryti: 0.6, skrytPopisky: true, obrys: { zap: true, barva: '#001464', sirka: 1.5, carky: null } };
+  return { oblasti: [], rezim: 'oriznout', barva: '#ffffff', kryti: 0.6, skrytPopisky: true, regionyUvnitr: true, bezHranicMasky: true, obrys: { zap: true, barva: '#001464', sirka: 1.5, carky: null } };
 }
 
 // Doplní chybějící části receptu (starší nebo ručně psané recepty).
@@ -535,6 +535,38 @@ export async function polygonyMasky(maska) {
   return polys;
 }
 
+// Polygon rozšířený o pás šířky d (ve stupních zeměpisné šířky). Posun vrcholů po
+// půlící normále – stačí pro „patří k hranici masky“, nejde o přesný kartografický buffer.
+function rozsirPolygony(polys, d) {
+  const plocha = (r) => r.reduce((a, [x1, y1], i) => { const [x2, y2] = r[(i + 1) % r.length]; return a + (x1 * y2 - x2 * y1); }, 0) / 2;
+  const posunKruh = (kruh, ven) => {
+    const r = kruh[0][0] === kruh.at(-1)[0] && kruh[0][1] === kruh.at(-1)[1] ? kruh.slice(0, -1) : kruh.slice();
+    if (r.length < 3) return kruh;
+    const znak = (plocha(r) > 0 ? 1 : -1) * (ven ? 1 : -1);
+    const out = r.map((b, i) => {
+      const a = r[(i - 1 + r.length) % r.length]; const c = r[(i + 1) % r.length];
+      const k = 1 / Math.max(0.2, Math.cos((b[1] * Math.PI) / 180));
+      const n = (p, q) => { const dx = (q[0] - p[0]) / k; const dy = q[1] - p[1]; const l = Math.hypot(dx, dy) || 1; return [dy / l, -dx / l]; };
+      const n1 = n(a, b); const n2 = n(b, c);
+      let nx = n1[0] + n2[0]; let ny = n1[1] + n2[1];
+      const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l;
+      const kos = Math.max(0.35, nx * n1[0] + ny * n1[1]);
+      return [b[0] + (znak * d * nx * k) / kos, b[1] + (znak * d * ny) / kos];
+    });
+    out.push(out[0]);
+    return out;
+  };
+  return polys.map((p) => p.map((kruh, i) => posunKruh(kruh, i === 0)));
+}
+
+// Vrstvy krajů a regionů, které se při masce omezí jen na její vnitřek.
+const jeRegionalni = (l) => l.id === 'boundary_3' || l.id === 'kraje_hranice' || l.id === 'kraje_nazvy' || l.id === 'label_state'
+  || (l['source-layer'] === 'boundary' && l.type === 'line' && JSON.stringify(l.filter || '').includes('admin_level') && !jeStatniHranice(l));
+function jeStatniHranice(l) {
+  return l.id === 'boundary_2' || l.id === 'boundary_disputed'
+  || (l['source-layer'] === 'boundary' && l.type === 'line' && /"==",\["get","admin_level"\],2\]/.test(JSON.stringify(l.filter || '')));
+}
+
 async function pridejMasku(styl, maska) {
   const polys = await polygonyMasky(maska);
   if (!polys.length) return;
@@ -564,14 +596,26 @@ async function pridejMasku(styl, maska) {
   if (prvniPopisek < 0) styl.layers.push(...nove);
   else styl.layers.splice(prvniPopisek, 0, ...nove);
 
-  if (oriznout || maska.skrytPopisky) {
-    const [x1, y1, x2, y2] = hraniceGeometrie(polys);
-    const tol = Math.hypot(x2 - x1, y2 - y1) * 0.002;
-    const hruby = { type: 'MultiPolygon', coordinates: polys.map((p) => p.map((ring) => zjednodus(ring, tol))) };
+  const [x1, y1, x2, y2] = hraniceGeometrie(polys);
+  const tol = Math.hypot(x2 - x1, y2 - y1) * 0.002;
+  const hruby = { type: 'MultiPolygon', coordinates: polys.map((p) => p.map((ring) => zjednodus(ring, tol))) };
+  // Pás kolem hranice masky: pokryje rozdíl mezi hranicí masky (Natural Earth) a hranicemi v podkladu (OpenStreetMap).
+  const pas = Math.min(0.15, Math.max(0.02, Math.hypot(x2 - x1, y2 - y1) * 0.003));
+  const siroky = { type: 'MultiPolygon', coordinates: rozsirPolygony(hruby.coordinates, pas) };
+  const pridatFiltr = (l, podminka) => { l.filter = l.filter ? ['all', l.filter, podminka] : podminka; };
+  for (const l of styl.layers) {
+    if (l.layout?.visibility === 'none' || l.source === 'zkusebni_data' || l.id.startsWith('maska')) continue;
+    // Kraje a regiony jen uvnitř masky (čáry končící na státní hranici pokryje pás).
+    if (maska.regionyUvnitr !== false && jeRegionalni(l) && l.type !== 'symbol') pridatFiltr(l, ['within', siroky]);
+    // Státní hranice: ty, které celé leží na hranici masky, kreslí obrys masky (nebo nic).
+    if (maska.bezHranicMasky !== false && jeStatniHranice(l)) pridatFiltr(l, ['!', ['within', siroky]]);
+  }
+
+  if (oriznout || maska.skrytPopisky || maska.regionyUvnitr !== false) {
     for (const l of styl.layers) {
       if (l.type !== 'symbol' || l.layout?.visibility === 'none' || l.source === 'zkusebni_data') continue;
-      const podminka = ['within', hruby];
-      l.filter = l.filter ? ['all', l.filter, podminka] : podminka;
+      if (!(oriznout || maska.skrytPopisky) && !jeRegionalni(l)) continue;
+      pridatFiltr(l, ['within', hruby]);
     }
   }
 }
