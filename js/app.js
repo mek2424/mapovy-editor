@@ -2167,7 +2167,7 @@ function panelMaska() {
     h('label', { class: 'prepinac' },
       h('input', { type: 'checkbox', checked: m.bezHranicMasky !== false, onchange: (e) => nastavMasku((x) => { x.bezHranicMasky = e.target.checked; }) }),
       'Skrýt státní hranice, které tvoří okraj oblasti'),
-    h('div', { class: 'poznamka' }, 'Ostatní státní hranice zůstanou. Okraj oblasti kreslí obrys níže. Hranice mezi dvěma vybranými státy (třeba Česko a Slovensko) se skryje taky.'),
+    h('div', { class: 'poznamka' }, 'Kraje a regiony uvnitř oblasti se kreslí podle hranic Natural Earth (první úroveň, u nás kraje) stylem vrstvy krajů. Ostatní státní hranice zůstanou, okraj oblasti kreslí obrys níže. Hranice mezi dvěma vybranými státy se skryje taky, hranice mezi dvěma vybranými kraji zůstane.'),
     h('h2', {}, 'Obrys oblasti'),
     h('label', { class: 'prepinac' },
       h('input', { type: 'checkbox', checked: m.obrys.zap, onchange: (e) => nastavMasku((x) => { x.obrys.zap = e.target.checked; }) }),

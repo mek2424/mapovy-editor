@@ -559,6 +559,63 @@ function rozsirPolygony(polys, d) {
   return polys.map((p) => p.map((kruh, i) => posunKruh(kruh, i === 0)));
 }
 
+// Kódy států v hranicích podkladu (OpenStreetMap) se u pár států liší od Natural Earth.
+const ALIASY_A3 = { KOS: ['XKX'], SDS: ['SSD'], PSX: ['PSE'], SAH: ['ESH'], SOL: ['SOM'], CYN: ['CYP'], KAB: ['KAZ'] };
+
+function vPolygonu(bod, polys) {
+  return polys.some((p) => p.reduce((uvnitr, kruh) => {
+    let v = false;
+    for (let i = 0, j = kruh.length - 1; i < kruh.length; j = i++) {
+      const [xi, yi] = kruh[i]; const [xj, yj] = kruh[j];
+      if ((yi > bod[1]) !== (yj > bod[1]) && bod[0] < ((xj - xi) * (bod[1] - yi)) / (yj - yi) + xi) v = !v;
+    }
+    return v ? !uvnitr : uvnitr;
+  }, false));
+}
+
+// Úseky okraje masky. Úseky, kde na sebe dvě vybrané oblasti navazují (třeba dva sousední
+// kraje), okrajem nejsou – hranice mezi nimi má zůstat vidět.
+function useckyOkraje(polys, pas) {
+  const usecky = polys.map((p) => p.flatMap((r) => r.slice(1).map((c, n) => [r[n], c])));
+  const ramy = polys.map((p) => hraniceGeometrie([p]));
+  const out = [];
+  polys.forEach((p, i) => {
+    // Sousední oblasti jen ty, jejichž obdélník se s touto dotýká – zbytek nemůže sdílet hranici.
+    const [ax1, ay1, ax2, ay2] = ramy[i];
+    const sousedi = polys.map((_, k) => k).filter((k) => k !== i && ramy[k][0] <= ax2 + pas && ramy[k][2] >= ax1 - pas && ramy[k][1] <= ay2 + pas && ramy[k][3] >= ay1 - pas);
+    const jinePoly = sousedi.map((k) => polys[k]);
+    const jineUsecky = sousedi.flatMap((k) => usecky[k]);
+    for (const [a, b] of usecky[i]) {
+      if (sousedi.length) {
+        const stred = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+        if (vPolygonu(stred, jinePoly) || odUsecek(stred, jineUsecky) < pas) continue;
+      }
+      out.push([a, b]);
+    }
+  });
+  return out;
+}
+
+function odUsecek(bod, usecky) {
+  const k = Math.cos((bod[1] * Math.PI) / 180);
+  let min = Infinity;
+  for (const [a, b] of usecky) {
+    const ax = a[0] * k; const ay = a[1]; const dx = b[0] * k - ax; const dy = b[1] - ay;
+    const px = bod[0] * k; const py = bod[1]; const l2 = dx * dx + dy * dy || 1e-12;
+    const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / l2));
+    min = Math.min(min, Math.hypot(px - ax - t * dx, py - ay - t * dy));
+  }
+  return min;
+}
+
+// Čára patří dovnitř masky, když většina jejích bodů leží uvnitř a celá neleží jen podél okraje.
+function caraUvnitrMasky(body, polys, okraj, pas) {
+  const vzorek = body.length > 40 ? body.filter((_, i) => i % Math.ceil(body.length / 40) === 0) : body;
+  const uvnitr = vzorek.filter((b) => vPolygonu(b, polys) || odUsecek(b, okraj) < pas);
+  if (uvnitr.length < vzorek.length * 0.8) return false;
+  return vzorek.some((b) => vPolygonu(b, polys) && odUsecek(b, okraj) > pas);
+}
+
 // Vrstvy krajů a regionů, které se při masce omezí jen na její vnitřek.
 const jeRegionalni = (l) => l.id === 'boundary_3' || l.id === 'kraje_hranice' || l.id === 'kraje_nazvy' || l.id === 'label_state'
   || (l['source-layer'] === 'boundary' && l.type === 'line' && JSON.stringify(l.filter || '').includes('admin_level') && !jeStatniHranice(l));
@@ -599,16 +656,63 @@ async function pridejMasku(styl, maska) {
   const [x1, y1, x2, y2] = hraniceGeometrie(polys);
   const tol = Math.hypot(x2 - x1, y2 - y1) * 0.002;
   const hruby = { type: 'MultiPolygon', coordinates: polys.map((p) => p.map((ring) => zjednodus(ring, tol))) };
-  // Pás kolem hranice masky: pokryje rozdíl mezi hranicí masky (Natural Earth) a hranicemi v podkladu (OpenStreetMap).
-  const pas = Math.min(0.15, Math.max(0.02, Math.hypot(x2 - x1, y2 - y1) * 0.003));
-  const siroky = { type: 'MultiPolygon', coordinates: rozsirPolygony(hruby.coordinates, pas) };
+  // Pás kolem okraje masky: pokryje rozdíl mezi hranicí masky (Natural Earth) a hranicemi v podkladu (OpenStreetMap).
+  const pas = Math.min(0.15, Math.max(0.03, Math.hypot(x2 - x1, y2 - y1) * 0.004));
   const pridatFiltr = (l, podminka) => { l.filter = l.filter ? ['all', l.filter, podminka] : podminka; };
-  for (const l of styl.layers) {
-    if (l.layout?.visibility === 'none' || l.source === 'zkusebni_data' || l.id.startsWith('maska')) continue;
-    // Kraje a regiony jen uvnitř masky (čáry končící na státní hranici pokryje pás).
-    if (maska.regionyUvnitr !== false && jeRegionalni(l) && l.type !== 'symbol') pridatFiltr(l, ['within', siroky]);
-    // Státní hranice: ty, které celé leží na hranici masky, kreslí obrys masky (nebo nic).
-    if (maska.bezHranicMasky !== false && jeStatniHranice(l)) pridatFiltr(l, ['!', ['within', siroky]]);
+  const staty = maska.oblasti.filter((o) => o.typ === 'stat').map((o) => o.id);
+  const regiony = maska.oblasti.filter((o) => o.typ !== 'stat');
+
+  // Státní hranice tvořící okraj masky. Hranice v podkladu nesou kódy států po obou stranách
+  // (adm0_l, adm0_r), takže u států jde o přesné pravidlo. U krajů a regionů rozhodne pás kolem okraje.
+  if (maska.bezHranicMasky !== false) {
+    const kody = [...new Set(staty.flatMap((k) => [k, ...(ALIASY_A3[k] || [])]))];
+    const podminky = [];
+    if (kody.length) {
+      podminky.push(['!', ['any',
+        ['in', ['to-string', ['coalesce', ['get', 'adm0_l'], '']], ['literal', kody]],
+        ['in', ['to-string', ['coalesce', ['get', 'adm0_r'], '']], ['literal', kody]]]]);
+    }
+    if (regiony.length) {
+      const polyReg = [];
+      for (const o of regiony) polyReg.push(...polygony(await geometrieOblasti(o)));
+      podminky.push(['!', ['within', { type: 'MultiPolygon', coordinates: rozsirPolygony(polyReg, pas) }]]);
+    }
+    for (const l of styl.layers) {
+      if (l.layout?.visibility === 'none' || !jeStatniHranice(l)) continue;
+      podminky.forEach((c) => pridatFiltr(l, c));
+    }
+  }
+
+  // Kraje a regiony jen uvnitř masky. Hranice regionů z podkladu jsou v dlaždicích slité do jedné
+  // čáry přes celé okolí, takže je nejde po kouscích vybrat – nahradí je vnitřní hranice regionů
+  // vybraných států (Natural Earth), oříznuté na masku a nakreslené stejným stylem.
+  if (maska.regionyUvnitr !== false) {
+    const vzor = styl.layers.find((l) => l.id === 'kraje_hranice' && l.layout?.visibility !== 'none')
+      || styl.layers.find((l) => jeRegionalni(l) && l.type === 'line' && l.layout?.visibility !== 'none');
+    for (const l of styl.layers) {
+      // Filtr „nikdy“ místo skrytí, aby vrstva v panelu Vrstvy zůstala zapnutá, jak ji uživatel nechal.
+      if (jeRegionalni(l) && l.type === 'line') l.filter = ['==', ['get', 'admin_level'], -1];
+    }
+    if (vzor) {
+      const zeme = [...new Set([...staty, ...regiony.map((o) => o.stat)].filter(Boolean))];
+      const cary = [];
+      for (const z of zeme) {
+        try { cary.push(...(await nactiJson(`data/oblasti/vnitrni/${z}.json`)).features); } catch { /* stát bez regionů */ }
+      }
+      const okraj = useckyOkraje(polys, pas);
+      const vnitrni = cary.filter((f) => caraUvnitrMasky(f.geometry.coordinates, polys, okraj, pas));
+      if (vnitrni.length) {
+        styl.sources.maska_regiony = { type: 'geojson', data: { type: 'FeatureCollection', features: vnitrni } };
+        const nova = {
+          id: 'maska_regiony', type: 'line', source: 'maska_regiony',
+          layout: { ...(kopie(vzor.layout) || {}), visibility: 'visible' },
+          paint: kopie(vzor.paint) || {},
+        };
+        if (vzor.minzoom != null) nova.minzoom = Math.min(vzor.minzoom, 4);
+        if (vzor.maxzoom != null) nova.maxzoom = vzor.maxzoom;
+        styl.layers.splice(styl.layers.indexOf(vzor) + 1, 0, nova);
+      }
+    }
   }
 
   if (oriznout || maska.skrytPopisky || maska.regionyUvnitr !== false) {
